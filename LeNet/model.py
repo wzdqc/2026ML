@@ -3,9 +3,7 @@
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import torch
-import numpy as np
 from torch import nn
-from torch.utils.data import Dataset, DataLoader
 from torchsummary import summary
 
 class LeNet(nn.Module):

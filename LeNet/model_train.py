@@ -5,43 +5,41 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import copy
 import time
 import torch
-import numpy as np
 import pandas as pd
 from torch import nn
 from model import LeNet
 import matplotlib.pyplot as plt
 import torch.utils.data as Data
-from torchsummary import summary
 from torchvision import transforms
 from torchvision.datasets import FashionMNIST as FM
 
 
 def train_val_data_process():
-    t_data = FM(root="./data",
-                train=True,
-                transform=transforms.Compose([transforms.Resize(size = 28), transforms.ToTensor()]),
-                download=True)
+    t_data = FM(root = "./data",
+                train = True,
+                transform = transforms.Compose([transforms.Resize(size = 28), transforms.ToTensor()]),
+                download = True)
 
     t_data, v_data = Data.random_split(t_data,
                                        [round(0.8 * len(t_data)),
                                         round(0.2 * len(t_data))])
 
     t_dataloader = Data.DataLoader(t_data,
-                                   batch_size = 128,
+                                   batch_size = 256,
                                    shuffle = True,
-                                   num_workers = 8)
+                                   num_workers = 0)
 
     v_dataloader = Data.DataLoader(v_data,
-                                   batch_size = 128,
+                                   batch_size = 256,
                                    shuffle = False, #验证集无所谓T或F, 设成T增加计算量
-                                   num_workers = 8)
+                                   num_workers = 0)
 
     return t_dataloader, v_dataloader
 
 def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     #Adam为优化器, 梯度下降法的变种优化版本
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.002)
     #分类问题用交叉熵损失函数, 回归用均方误差
     criterion = nn.CrossEntropyLoss()
     #把模型放入设备
@@ -77,12 +75,13 @@ def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
         train_num = 0
         val_num = 0
 
+
+        # 设置为训练模式
+        model.train()
         #对每一个batch训练和计算
         for step, (b_x, b_y) in enumerate(t_dataloader):
             b_x = b_x.to(device)
             b_y = b_y.to(device)
-            #设置为训练模式
-            model.train()
             #前向传播, output是一组概率, 如[0.4, 0.3, etc.]
             output = model(b_x)
             #找到组内最大概率的下标
@@ -97,24 +96,26 @@ def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
             #利用反向传播来更新参数
             optimizer.step()
             #累加损失函数
-            #整个epoch总loss:每个batch平均loss × 一个batch内的数量(最后一个batch可能不满128)
+            #整个epoch总loss:每个batch平均loss × 一个batch内的数量(最后一个batch可能不满256)
             train_loss += loss.item() * b_x.size(0)
             #预测正确则精度+1
             train_acc += torch.sum(pre_label == b_y)
             #累加用于训练的样本数, 防止部分样本没读取但计入
             train_num += b_x.size(0)
+        #设置为评估模式
+        model.eval()
+        #关闭梯度计算, 不记录过程
+        with torch.no_grad():
+            for step, (b_x, b_y) in enumerate(v_dataloader):
+                b_x = b_x.to(device)
+                b_y = b_y.to(device)
 
-        for step, (b_x, b_y) in enumerate(v_dataloader):
-            b_x = b_x.to(device)
-            b_y = b_y.to(device)
-            #设置为评估模式
-            model.eval()
-            output = model(b_x)
-            pre_label = torch.argmax(output, dim = 1)
-            loss = criterion(output, b_y)
-            val_loss += loss.item() * b_x.size(0)
-            val_acc += torch.sum(pre_label == b_y)
-            val_num += b_x.size(0)
+                output = model(b_x)
+                pre_label = torch.argmax(output, dim = 1)
+                loss = criterion(output, b_y)
+                val_loss += loss.item() * b_x.size(0)
+                val_acc += torch.sum(pre_label == b_y)
+                val_num += b_x.size(0)
 
 
         train_losses.append(train_loss / train_num)
@@ -138,7 +139,6 @@ def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
 
     #选择最优参数
     #加载最高精度下的参数
-    model.load_state_dict(best_model_wts)
     torch.save(best_model_wts, "best_model.pth")
     train_process = pd.DataFrame({"epoch": range(num_epochs),
                                   "train_loss": train_losses,
@@ -170,5 +170,5 @@ if __name__ == '__main__':
     #模型实例化
     LeNet = LeNet()
     t_dataloader, v_dataloader = train_val_data_process()
-    train_process = train_model_process(LeNet, t_dataloader, v_dataloader, 20)
+    train_process = train_model_process(LeNet, t_dataloader, v_dataloader, 25)
     matplot_acc_loss(train_process)
