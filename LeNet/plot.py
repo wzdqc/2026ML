@@ -2,10 +2,7 @@
 # @Time    : 2026/2/2 19:38
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-import torch
 import numpy as np
-from torch import nn
-from torchsummary import summary
 import torch.utils.data as Data
 from torchvision import transforms
 from torchvision.datasets import FashionMNIST as FM

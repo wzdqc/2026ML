@@ -2,16 +2,9 @@
 # @Time    : 2026/2/4 18:30
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-import copy
-import time
 import torch
-import numpy as np
-import pandas as pd
-from torch import nn
 from model import LeNet
-import matplotlib.pyplot as plt
 import torch.utils.data as Data
-from torchsummary import summary
 from torchvision import transforms
 from torchvision.datasets import FashionMNIST as FM
 
@@ -53,22 +46,22 @@ if __name__ == '__main__':
     model = LeNet()
     model.load_state_dict(torch.load("best_model.pth"))
     test_dataloader = test_data_process()
-    # test_model_process(model, test_dataloader)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = model.to(device)
-
-    classes = ["T-shirt/top", "Trouser", "Pullover", "Dress", "Coat",
-               "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot"]
-
-    with torch.no_grad():
-        model.eval()
-        for b_x, b_y in test_dataloader:
-            b_x = b_x.to(device)
-            b_y = b_y.to(device)
-
-            output = model(b_x)
-            pre_label = torch.argmax(output, dim = 1)
-            result = pre_label.item()
-            label = b_y.item()
-
-            print(f"Prediction: {classes[result]} <----> Label: {classes[label]}")
+    test_model_process(model, test_dataloader)
+    # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    # model = model.to(device)
+    #
+    # classes = ["T-shirt/top", "Trouser", "Pullover", "Dress", "Coat",
+    #            "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot"]
+    #
+    # with torch.no_grad():
+    #     model.eval()
+    #     for b_x, b_y in test_dataloader:
+    #         b_x = b_x.to(device)
+    #         b_y = b_y.to(device)
+    #
+    #         output = model(b_x)
+    #         pre_label = torch.argmax(output, dim = 1)
+    #         result = pre_label.item()
+    #         label = b_y.item()
+    #
+    #         print(f"Prediction: {classes[result]} <----> Label: {classes[label]}")

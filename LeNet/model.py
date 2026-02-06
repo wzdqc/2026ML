@@ -11,15 +11,13 @@ class LeNet(nn.Module):
         super(LeNet, self).__init__()
         #第一层输入层
         #第二层卷积层
-        self.c1 = nn.Conv2d(1, 6,
-                            5, 1, 2)
+        self.c1 = nn.Conv2d(1, 6,5, 1, 2)
         #Sigmoid激活函数
         self.sig = nn.Sigmoid()
         #第三层平均池化层
         self.s2 = nn.AvgPool2d(2, 2)
         #第四层卷积层
-        self.c3 = nn.Conv2d(6, 16,
-                            5, 1, 0)
+        self.c3 = nn.Conv2d(6, 16,5, 1, 0)
         #第五层平均池化层
         self.s4 = nn.AvgPool2d(2, 2)
         #展平
