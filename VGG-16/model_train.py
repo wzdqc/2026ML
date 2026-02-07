@@ -39,7 +39,7 @@ def train_val_data_process():
 def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     #Adam为优化器, 梯度下降法的变种优化版本
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.0001)
     #分类问题用交叉熵损失函数, 回归用均方误差
     criterion = nn.CrossEntropyLoss()
     #把模型放入设备
