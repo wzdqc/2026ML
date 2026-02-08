@@ -7,7 +7,7 @@ import time
 import torch
 import pandas as pd
 from torch import nn
-from model import GoogLeNet
+from model import GoogLeNet, Inception
 import matplotlib.pyplot as plt
 import torch.utils.data as Data
 from torchvision import transforms
@@ -25,12 +25,12 @@ def train_val_data_process():
                                         round(0.2 * len(t_data))])
 
     t_dataloader = Data.DataLoader(t_data,
-                                   batch_size = 128,
+                                   batch_size = 64,
                                    shuffle = True,
                                    num_workers = 0)
 
     v_dataloader = Data.DataLoader(v_data,
-                                   batch_size = 128,
+                                   batch_size = 64,
                                    shuffle = False, #验证集无所谓T或F, 设成T增加计算量
                                    num_workers = 0)
 
@@ -96,7 +96,7 @@ def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
             #利用反向传播来更新参数
             optimizer.step()
             #累加损失函数
-            #整个epoch总loss:每个batch平均loss × 一个batch内的数量(最后一个batch可能不满128)
+            #整个epoch总loss:每个batch平均loss × 一个batch内的数量(最后一个batch可能不满64)
             train_loss += loss.item() * b_x.size(0)
             #预测正确则精度+1
             train_acc += torch.sum(pre_label == b_y)
@@ -168,7 +168,7 @@ def matplot_acc_loss(train_process):
 
 if __name__ == '__main__':
     #模型实例化
-    GoogLeNet = GoogLeNet()
+    GoogLeNet = GoogLeNet(Inception)
     t_dataloader, v_dataloader = train_val_data_process()
     train_process = train_model_process(GoogLeNet, t_dataloader, v_dataloader, 20)
     matplot_acc_loss(train_process)

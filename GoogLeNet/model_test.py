@@ -3,7 +3,7 @@
 import os
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 import torch
-from model import GoogLeNet
+from model import GoogLeNet, Inception
 import torch.utils.data as Data
 from torchvision import transforms
 from torchvision.datasets import FashionMNIST as FM
@@ -43,7 +43,7 @@ def test_model_process(model, test_dataloader):
     print(f"Test Acc: {test_acc}")
 
 if __name__ == '__main__':
-    model = GoogLeNet()
+    model = GoogLeNet(Inception)
     model.load_state_dict(torch.load("best_model.pth"))
     test_dataloader = test_data_process()
     test_model_process(model, test_dataloader)
