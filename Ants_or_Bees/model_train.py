@@ -15,28 +15,36 @@ from torchvision.datasets import ImageFolder
 
 def train_val_data_process():
     #定义数据集路径
-    ROOT_TRAIN = r"hymenoptera_data\train"
+    ROOT = r"hymenoptera_data"
 
     #归一化
-    normalize = transforms.Normalize([0.532, 0.473, 0.345], [0.276, 0.248, 0.278])
+    normalize = transforms.Normalize([0.532, 0.473, 0.345],
+                                     [0.276, 0.248, 0.278])
 
-    #定义数据集处理方法
-    t_transform = transforms.Compose([transforms.Resize((224, 224)), transforms.ToTensor(), normalize])
+    #定义数据集处理方法(GoogLeNet太强, 要对图片进行一些变换处理)
+    t_transform = transforms.Compose([transforms.Resize((224, 224)),
+                                      transforms.RandomResizedCrop(224), #随机裁剪并在不同比例下缩放
+                                      transforms.RandomHorizontalFlip(), #数据集太小, 增加一点flip
+                                      transforms.RandomRotation(15), #随机旋转 +- 15度
+                                      transforms.ColorJitter(brightness=0.2, contrast=0.2), #随机调整亮度和对比度
+                                      transforms.ToTensor(),
+                                      normalize])
+
+    v_transform = transforms.Compose([transforms.Resize((224, 224)),
+                                      transforms.ToTensor(),
+                                      normalize])
 
     #加载数据集
-    t_data = ImageFolder(ROOT_TRAIN, t_transform)
-
-    t_data, v_data = Data.random_split(t_data,
-                                       [round(0.8 * len(t_data)),
-                                        round(0.2 * len(t_data))])
+    t_data = ImageFolder(os.path.join(ROOT, "train"), transform = t_transform)
+    v_data = ImageFolder(os.path.join(ROOT, "val"), transform = v_transform)
 
     t_dataloader = Data.DataLoader(t_data,
-                                   batch_size = 64,
+                                   batch_size = 16,
                                    shuffle = True,
                                    num_workers = 0)
 
     v_dataloader = Data.DataLoader(v_data,
-                                   batch_size = 64,
+                                   batch_size = 16,
                                    shuffle = False, #验证集无所谓T或F, 设成T增加计算量
                                    num_workers = 0)
 
@@ -45,9 +53,12 @@ def train_val_data_process():
 def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     #Adam为优化器, 梯度下降法的变种优化版本
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.002)
+    optimizer = torch.optim.Adam(model.parameters(), lr = 0.001, weight_decay = 5e-3) #weight_decay防止过拟合
+    #每10个epoch, lr减半
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size = 10, gamma = 0.5)
+
     #分类问题用交叉熵损失函数, 回归用均方误差
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.CrossEntropyLoss(label_smoothing = 0.1) #标签平滑, 抑制过拟合
     #把模型放入设备
     model = model.to(device)
     #复制当前模型的参数
@@ -143,6 +154,9 @@ def train_model_process(model, t_dataloader, v_dataloader, num_epochs):
         time_used = time.time() - since
         print(f"总用时: {time_used // 60:.0f}m {time_used % 60:.0f}s")
 
+        #调整lr
+        scheduler.step()
+
     #选择最优参数
     #加载最高精度下的参数
     torch.save(best_model_wts, "best_model.pth")
@@ -176,5 +190,5 @@ if __name__ == '__main__':
     #模型实例化
     GoogLeNet = GoogLeNet(Inception)
     t_dataloader, v_dataloader = train_val_data_process()
-    train_process = train_model_process(GoogLeNet, t_dataloader, v_dataloader, 40)
+    train_process = train_model_process(GoogLeNet, t_dataloader, v_dataloader, 50)
     matplot_acc_loss(train_process)

@@ -6,17 +6,25 @@ import torch
 from model import GoogLeNet, Inception
 import torch.utils.data as Data
 from torchvision import transforms
-from torchvision.datasets import FashionMNIST as FM
-
+from torchvision.datasets import ImageFolder
 def test_data_process():
-    test_data = FM(root = "./data",
-                   train = False,
-                   transform = transforms.Compose([transforms.Resize(size = 224), transforms.ToTensor()]),
-                   download = True)
+
+    ROOT_VAL = r"hymenoptera_data\val"
+
+    normalize = transforms.Normalize([0.532, 0.473, 0.345],
+                                     [0.276, 0.248, 0.278])
+
+    test_transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        normalize
+    ])
+
+    test_data = ImageFolder(ROOT_VAL, transform=test_transform)
 
     test_dataloader = Data.DataLoader(test_data,
-                                   batch_size = 128,
-                                   shuffle = True,
+                                   batch_size = 32,
+                                   shuffle = False,
                                    num_workers = 0)
 
     return test_dataloader
